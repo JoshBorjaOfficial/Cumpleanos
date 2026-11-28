@@ -1,0 +1,25 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Feliz cumpleaños</title><style>
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#10101d,#24203a);color:white;font-family:system-ui,sans-serif;min-height:100vh;display:grid;place-items:center;padding:18px}.container{width:min(900px,100%);padding:clamp(12px,3vw,30px);background:#ffffff0c;border:1px solid #ffffff22;border-radius:24px;box-shadow:0 12px 45px #0005}h1{text-align:center;font-weight:500;color:#f6c9df;letter-spacing:2px}.controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}button{border:0;border-radius:30px;padding:12px 22px;color:white;font-weight:700;cursor:pointer;background:#a53c83}button:nth-child(2){background:#6945a4}button:nth-child(3){background:#267d87}button:disabled{opacity:.45;cursor:default}.speed{display:flex;align-items:center;gap:12px;margin:20px 0}input{flex:1;min-width:0;accent-color:#ed8ebd}#status{text-align:center;margin:12px 0;color:#f6c9df}canvas{display:block;width:100%;height:auto;background:#fffaf5;border-radius:15px}</style></head><body><main class="container"><h1>Una sorpresa para ti</h1><div class="controls"><button id="start" disabled>▷ Dibujar</button><button id="pause" disabled>Ⅱ Pausar</button><button id="reset" disabled>↻ Reiniciar</button></div><div class="speed"><label for="speed">Velocidad</label><input id="speed" type="range" min="1" max="10" value="5"><output id="value">5</output></div><div id="status" role="status">Cargando datos...</div><canvas id="canvas" width="800" height="600"></canvas></main><script>
+const NOMBRE = "Nombre"; // Cambia aquí el nombre predeterminado.
+function obtenerNombre() {
+    try {
+        return decodeURIComponent(window.location.hash.slice(1)).trim().slice(0, 60) || NOMBRE;
+    } catch {
+        return NOMBRE;
+    }
+}
+const nombre = obtenerNombre();
+const $=id=>document.getElementById(id), ctx=$('canvas').getContext('2d');
+let shapes=[], index=0, progress=0, active=false, frame=0,last=0, ready=false;
+function clear(){ctx.clearRect(0,0,800,600)}
+function paint(s,t){const pts=s.points;ctx.beginPath();ctx.moveTo(...pts[0]);const n=(pts.length-1)*t;for(let i=1;i<=Math.floor(n);i++)ctx.lineTo(...pts[i]);if(n%1&&Math.floor(n)+1<pts.length){let a=pts[Math.floor(n)],b=pts[Math.floor(n)+1];ctx.lineTo(a[0]+(b[0]-a[0])*(n%1),a[1]+(b[1]-a[1])*(n%1));}ctx.lineJoin='round';ctx.lineCap='round';if(t>=1&&s.fill){ctx.closePath();ctx.fillStyle=s.fill;ctx.fill()}if(s.stroke||t<1){ctx.strokeStyle=s.stroke||s.fill;ctx.lineWidth=s.width||2;ctx.stroke()}}
+function textShape(text,y,size,color){ctx.font=`italic ${size}px Georgia`;while(ctx.measureText(text).width>740&&size>10){size--;ctx.font=`italic ${size}px Georgia`}return {text,y,size,color}}
+function drawText(s,t){ctx.save();ctx.font=`italic ${s.size}px Georgia`;ctx.textAlign='center';const w=ctx.measureText(s.text).width;ctx.beginPath();ctx.rect(400-w/2-5, s.y-s.size-8,(w+10)*t,s.size*1.5);ctx.clip();ctx.fillStyle=s.color;ctx.fillText(s.text,400,s.y);ctx.restore()}
+function render(){clear();for(let i=0;i<Math.min(index+1,shapes.length);i++){const s=shapes[i],t=i<index?1:progress;if(s.text!==undefined)drawText(s,t);else paint(s,t)}}
+function tick(now){if(!active)return;let dt=last?Math.min(now-last,50):0;last=now;progress+=dt*(Number($('speed').value)/5)/((shapes[index].text!==undefined)?1200:180);while(progress>=1&&index<shapes.length){progress-=1;index++}if(index>=shapes.length){active=false;progress=0;render();$('status').textContent='¡Feliz cumpleaños, '+nombre+'!';return}render();$('status').textContent='Dibujando... '+Math.floor((index+progress)/shapes.length*100)+'%';frame=requestAnimationFrame(tick)}
+$('start').onclick=()=>{if(!ready||active)return;if(index>=shapes.length){index=0;progress=0;clear()}active=true;last=0;frame=requestAnimationFrame(tick)};
+$('pause').onclick=()=>{if(!active)return;active=false;cancelAnimationFrame(frame);$('status').textContent='Dibujo pausado'};
+$('reset').onclick=()=>{active=false;cancelAnimationFrame(frame);index=0;progress=0;clear();$('status').textContent='Listo para dibujar'};
+$('speed').oninput=()=>{$('value').textContent=$('speed').value};
+fetch('./assets/data.json').then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(data=>{shapes=data.shapes;shapes.push(textShape('¡Feliz cumpleaños!',82,58,'#986078'),textShape(nombre,140,48,'#b27d4b'));ready=true;for(const id of ['start','pause','reset'])$(id).disabled=false;$('status').textContent='Listo para dibujar'}).catch(e=>{$('status').textContent='No se pudo cargar assets/data.json. Abre la página desde GitHub Pages o un servidor local. '+e.message});
+</script></body></html>
